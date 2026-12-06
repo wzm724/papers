@@ -110,6 +110,7 @@
         </div>
 
         <div class="topbar-right">
+          <button type="button" id="btn-scan-drive" class="btn" title="扫描 Google Drive 备份文件夹中的新 PDF 并同步到 GitHub">↻ 扫描 Drive 新 PDF</button>
           <button type="button" id="btn-new-paper" class="btn btn-primary">+ 记录新论文</button>
         </div>
       </header>
@@ -350,8 +351,8 @@
 
           <div class="field-group">
             <label class="field-label" for="cfg-google-client-id">
-              <span>Google OAuth Client ID (选填 · 用于网页内一键直传 PDF)</span>
-              <span class="field-hint">不填也可用「打开目录拖入 + 粘贴链接」</span>
+              <span>Google OAuth Client ID (选填 · 开启网页一键扫描 Drive 与直传 PDF)</span>
+              <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer" class="field-hint">创建 Web Client ID (来源填 https://wzm724.github.io) ↗</a>
             </label>
             <input type="text" id="cfg-google-client-id" class="text-input" placeholder="xxxx.apps.googleusercontent.com (选填)" />
           </div>

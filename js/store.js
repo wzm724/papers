@@ -176,39 +176,107 @@ export async function fetchArxivMetadata(rawInput) {
   };
 }
 
-// Optional Browser-Direct Upload to Private Google Drive Folder via Google Identity Services
+// Browser-Direct Google Drive Integration (Upload & Folder Sync via Google Identity Services)
 let cachedGoogleAccessToken = '';
 
-export async function uploadPdfToGoogleDrive(file, config) {
-  if (!config.googleClientId) {
-    throw new Error('MISSING_GOOGLE_CLIENT_ID');
+function requestGoogleDriveToken(clientId) {
+  if (!clientId) {
+    return Promise.reject(new Error('MISSING_GOOGLE_CLIENT_ID'));
   }
   if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
-    throw new Error('Google 授权组件尚未加载，请检查网络连接或使用「打开目录上传 + 粘贴链接」方式');
+    return Promise.reject(new Error('Google 授权组件尚未加载，请检查网络设置'));
+  }
+  if (cachedGoogleAccessToken) {
+    return Promise.resolve(cachedGoogleAccessToken);
+  }
+  return new Promise((resolve, reject) => {
+    const tokenClient = window.google.accounts.oauth2.initTokenClient({
+      client_id: clientId,
+      scope: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file',
+      callback: (resp) => {
+        if (resp.error) {
+          reject(new Error(resp.error_description || resp.error));
+        } else {
+          cachedGoogleAccessToken = resp.access_token;
+          resolve(resp.access_token);
+        }
+      }
+    });
+    tokenClient.requestAccessToken({ prompt: '' });
+  });
+}
+
+export function parseFilenameMetadata(filename) {
+  const stem = String(filename || '').replace(/\.pdf$/i, '').trim();
+
+  // Pattern 1: pure arXiv ID e.g. 2305.13172v3
+  const arxivMatch = stem.match(/^(\d{4}\.\d{4,5})(?:v\d+)?$/);
+  if (arxivMatch) {
+    return {
+      arxivId: arxivMatch[1],
+      title: `arXiv:${arxivMatch[1]}`,
+      venue: 'arXiv',
+      year: `20${arxivMatch[1].slice(0, 2)}`
+    };
   }
 
-  const getAccessToken = () =>
-    new Promise((resolve, reject) => {
-      if (cachedGoogleAccessToken) {
-        resolve(cachedGoogleAccessToken);
-        return;
-      }
-      const tokenClient = window.google.accounts.oauth2.initTokenClient({
-        client_id: config.googleClientId,
-        scope: 'https://www.googleapis.com/auth/drive.file',
-        callback: (resp) => {
-          if (resp.error) {
-            reject(new Error(resp.error_description || resp.error));
-          } else {
-            cachedGoogleAccessToken = resp.access_token;
-            resolve(resp.access_token);
-          }
-        }
-      });
-      tokenClient.requestAccessToken({ prompt: '' });
-    });
+  // Pattern 2: YYYY_VENUE_Title_Words (e.g. 2025_ICLR_AlphaEdit_Null-Space_...)
+  const yvMatch = stem.match(/^(20\d{2})_([A-Za-z]+)_(.+)$/);
+  if (yvMatch) {
+    return {
+      arxivId: '',
+      year: yvMatch[1],
+      venue: yvMatch[2],
+      title: yvMatch[3].replace(/_/g, ' ').trim()
+    };
+  }
 
-  const token = await getAccessToken();
+  // Pattern 3: VENUE-YYYY-slug-Paper-Conference (e.g. NeurIPS-2022-locating-and-editing-...)
+  const vyMatch = stem.match(/^([A-Za-z]+)-(20\d{2})-(.+?)(?:-Paper(?:-Conference)?)?$/i);
+  if (vyMatch) {
+    const words = vyMatch[3]
+      .split('-')
+      .map((w) => (w.length > 3 ? w[0].toUpperCase() + w.slice(1) : w))
+      .join(' ');
+    return {
+      arxivId: '',
+      year: vyMatch[2],
+      venue: vyMatch[1],
+      title: words
+    };
+  }
+
+  return {
+    arxivId: '',
+    year: '',
+    venue: '',
+    title: stem.replace(/^[\d]+_/, '').replace(/[_-]+/g, ' ').trim() || stem
+  };
+}
+
+export async function listDriveFolderPdfs(config) {
+  const token = await requestGoogleDriveToken(config.googleClientId);
+  const folderId = config.driveFolderId || DEFAULT_CONFIG.driveFolderId;
+  const q = `'${folderId}' in parents and mimeType='application/pdf' and trashed=false`;
+  const url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name,modifiedTime,webViewLink)&pageSize=200&orderBy=modifiedTime desc`;
+
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if (res.status === 401) {
+    cachedGoogleAccessToken = '';
+    throw new Error('Google 授权已过期，请再点一次重试');
+  }
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`读取 Google Drive 目录失败 (${res.status}): ${errText.slice(0, 120)}`);
+  }
+  const data = await res.json();
+  return Array.isArray(data.files) ? data.files : [];
+}
+
+export async function uploadPdfToGoogleDrive(file, config) {
+  const token = await requestGoogleDriveToken(config.googleClientId);
   const metadata = {
     name: file.name,
     mimeType: 'application/pdf',

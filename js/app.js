@@ -7,7 +7,9 @@ import {
   PaperStore,
   parseDriveInput,
   fetchArxivMetadata,
-  uploadPdfToGoogleDrive
+  uploadPdfToGoogleDrive,
+  listDriveFolderPdfs,
+  parseFilenameMetadata
 } from './store.js';
 import { renderMarkdownWithMath, NOTE_TEMPLATES } from './markdown.js';
 
@@ -945,6 +947,83 @@ function bindEvents() {
   document.getElementById('sort-select').addEventListener('change', (e) => {
     state.sortBy = e.target.value;
     renderAll();
+  });
+
+  // Scan Google Drive Folder for New PDFs & Auto-Sync to GitHub
+  document.getElementById('btn-scan-drive').addEventListener('click', async () => {
+    if (!store.config.googleClientId) {
+      openSettingsModal();
+      document.getElementById('cfg-google-client-id').focus();
+      showToast('首次在网页端直接扫描私密 Drive 目录，请填入 Google OAuth Client ID（或在 Antigravity 对话中让我帮你一键深度同步）');
+      return;
+    }
+
+    const btn = document.getElementById('btn-scan-drive');
+    const origText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '正在扫描 Drive...';
+
+    try {
+      const files = await listDriveFolderPdfs(store.config);
+      const existingIds = new Set(store.library.papers.map((p) => p.driveFileId).filter(Boolean));
+      const newFiles = files.filter((f) => f.id && !existingIds.has(f.id));
+
+      if (newFiles.length === 0) {
+        showToast(`扫描完成：Drive 目录共 ${files.length} 篇 PDF，全部已在书架中`);
+        return;
+      }
+
+      let addedCount = 0;
+      for (const file of newFiles) {
+        const parsed = parseFilenameMetadata(file.name);
+        let meta = {
+          title: parsed.title,
+          authors: '',
+          venue: parsed.venue,
+          year: parsed.year,
+          arxivId: parsed.arxivId,
+          externalPdfUrl: parsed.arxivId ? `https://arxiv.org/pdf/${parsed.arxivId}.pdf` : '',
+          notes: NOTE_TEMPLATES.ke
+        };
+
+        if (parsed.arxivId) {
+          try {
+            const arx = await fetchArxivMetadata(parsed.arxivId);
+            meta = {
+              ...meta,
+              title: arx.title || meta.title,
+              authors: arx.authors,
+              year: arx.year || meta.year,
+              externalPdfUrl: arx.externalPdfUrl,
+              notes: arx.abstract ? `> **Abstract**: ${arx.abstract}\n\n${NOTE_TEMPLATES.ke}` : NOTE_TEMPLATES.ke
+            };
+          } catch (_) {
+            // Keep filename fallback
+          }
+        }
+
+        store.upsertPaper({
+          ...meta,
+          driveFileUrl: file.webViewLink || `https://drive.google.com/file/d/${file.id}/view`,
+          driveFileName: file.name,
+          tags: {
+            topic: ['Knowledge Editing'],
+            type: [],
+            role: [],
+            status: ['待复读']
+          }
+        });
+        addedCount++;
+      }
+
+      renderAll();
+      showToast(`✓ 已从 Drive 导入 ${addedCount} 篇新论文并同步至 GitHub`);
+    } catch (err) {
+      showToast(err.message || '扫描 Drive 失败');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = origText;
+    }
   });
 
   // Primary Add Paper CTA

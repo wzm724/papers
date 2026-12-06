@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-06T05:56:00.000Z",
+  "updatedAt": "2026-12-06T08:33:00.000Z",
   "settings": {
     "driveFolderId": "1EAt8w211P4skhsE5Sj-troFlKrUEdR-w",
     "driveFolderName": "Papers_PDF_Backup",
@@ -65,9 +65,9 @@
       "year": "2022",
       "arxivId": "2202.05262",
       "externalPdfUrl": "https://arxiv.org/pdf/2202.05262.pdf",
-      "driveFileId": "",
-      "driveFileUrl": "",
-      "driveFileName": "",
+      "driveFileId": "1O0UxrWYS_54JJQCo71QhmYR4A-6kULl-",
+      "driveFileUrl": "https://drive.google.com/file/d/1O0UxrWYS_54JJQCo71QhmYR4A-6kULl-/view",
+      "driveFileName": "NeurIPS-2022-locating-and-editing-factual-associations-in-gpt-Paper-Conference.pdf",
       "tags": {
         "topic": [
           "Knowledge Editing",
@@ -90,7 +90,7 @@
       },
       "notes": "## 核心问题与动机\n自回归语言模型（如 GPT）将事实性知识隐式存储在参数中，但究竟存储在哪些层与模块？如何在不重新训练整个模型的前提下，精确修改单条事实三元组 $(s, r, o) \\to (s, r, o^*)$？\n\n## 方法机制与公式\n1. **Causal Tracing（因果追踪定位）**：通过注入高斯噪声再逐层恢复隐藏状态，发现中层 **MLP 模块**在主体（Subject）最后一个 token 处起到关键的键值记忆（Key-Value Memory）作用。\n2. **Rank-One Model Editing (ROME)**：将单层 MLP 第二投影矩阵 $W_{proj}$ 视为线性联想记忆 $W K \\approx V$，通过带约束的秩一更新插入新事实 $(k_*, v_*)$：\n\n$$\\hat{W} = W + \\Lambda (C^{-1} k_*)^\\top$$\n\n其中 $C = K K^\\top$ 由维基百科语料估计协方差，保证原有知识不被破坏（Locality），而 $v_*$ 通过梯度优化使模型输出目标宾语 $o^*$。\n\n## 实验设置与关键结论\n- 提出 **CounterFact** 基准，区分表面改写（Paraphrase）与邻近主体干扰（Neighborhood Specificity）。\n- 在单一事实编辑上同时实现高 **Efficacy**、**Paraphrase Generality** 与 **Specificity**。\n\n## 个人思考与局限\n- 一次只针对单条编辑；大批量连续编辑时容易引发参数退化（后续 MEMIT 扩展到多层多条编辑）。\n- 未充分评估多跳推理（Ripple Effects）场景下的知识一致性。",
       "createdAt": "2026-12-06T05:50:00.000Z",
-      "updatedAt": "2026-12-06T05:50:00.000Z"
+      "updatedAt": "2026-12-06T08:33:00.000Z"
     },
     {
       "id": "paper-easyedit-2024",
@@ -124,6 +124,616 @@
       "notes": "## 核心定位\n统一封装主流大模型知识编辑方法（`ROME`、`MEMIT`、`MEND`、`SERAC`、`IKE`、`KN`、`Grace` 等）的开源实验框架，统一了评测指标体系。\n\n## 四大核心评测指标\n- **Reliability（可靠性）**：编辑目标样本本身的准确率。\n- **Generality（泛化性）**：同义改写（Rephrase）输入下的准确率。\n- **Locality（局部性）**：无关邻近样本输出保持不变的比例。\n- **Portability（可迁移性）**：新知识能否泛化到多跳推理、逻辑逆转与同义替换下游问答。\n\n## 实验复现备忘\n- `hparams/` 目录下按模型（LLaMA-2 / GPT-J / Qwen 等）维护各编辑算法的定位层与学习率配置。\n- 新增自定义方法时可复用统一的 `BaseEditor` 与评测流水线。",
       "createdAt": "2026-12-06T05:52:00.000Z",
       "updatedAt": "2026-12-06T05:52:00.000Z"
+    },
+    {
+      "id": "paper-10vlh7s3fv",
+      "title": "Mass-Editing Memory in a Transformer (MEMIT)",
+      "authors": "Kevin Meng, Arnab Sen Sharma, Alex Andonian, Yonatan Belinkov, David Bau",
+      "venue": "ICLR",
+      "year": "2023",
+      "arxivId": "2210.07229",
+      "externalPdfUrl": "https://arxiv.org/pdf/2210.07229.pdf",
+      "driveFileId": "10VLH7s3fVbvSp2xjKNBedsTwGlqOVwGO",
+      "driveFileUrl": "https://drive.google.com/file/d/10VLH7s3fVbvSp2xjKNBedsTwGlqOVwGO/view",
+      "driveFileName": "1606_mass_editing_memory_in_a_trans.pdf",
+      "tags": {
+        "topic": [
+          "Knowledge Editing",
+          "Locate-then-Edit",
+          "Interpretability"
+        ],
+        "type": [
+          "Method"
+        ],
+        "role": [
+          "基石必读",
+          "Baseline",
+          "待引用"
+        ],
+        "status": [
+          "精读"
+        ]
+      },
+      "notes": "## 核心看点\n将 ROME 的单层单条编辑扩展为**多层分摊批量编辑（MEMIT）**，一次可向 GPT-J / GPT-NeoX 注入数千条事实记忆而保持较高 Locality 与 Generality。\n\n> **Abstract**: Recent work has shown exciting promise in updating large language models with new memories, so as to replace obsolete information or add specialized knowledge. However, this line of work is predominantly limited to updating single associations. We develop MEMIT, a method for directly updating a language model with many memories, demonstrating experimentally that it can scale up to thousands of associations for GPT-J (6B) and GPT-NeoX (20B), exceeding prior work by orders of magnitude. Our code and data are at memit.baulab.info. 1 INTRODUCTION How many memories can we add to a deep network by directly editing its weights? Although large autoregressive language models (Radford et al., 2019; Brown et al., 2020; Wang & Komatsuzaki, 2021; Black et al., 2022) are capable of recalling an impressive array of common facts such as “Tim Cook is the ...\n\n## 个人补充笔记\n- **可借鉴点 / 对比实验备忘**：\n- **局限与思考**：",
+      "createdAt": "2026-09-09T02:56:40.350Z",
+      "updatedAt": "2026-12-06T08:33:00.000Z"
+    },
+    {
+      "id": "paper-1sfrs0p-iv",
+      "title": "Fast Model Editing at Scale (MEND)",
+      "authors": "Eric Mitchell, Charles Lin, Antoine Bosselut, Chelsea Finn, Christopher D. Manning",
+      "venue": "ICLR",
+      "year": "2022",
+      "arxivId": "2110.11309",
+      "externalPdfUrl": "https://arxiv.org/pdf/2110.11309.pdf",
+      "driveFileId": "1sfRs0p-IvNDiBuhJW00zkcsFEX2z_USH",
+      "driveFileUrl": "https://drive.google.com/file/d/1sfRs0p-IvNDiBuhJW00zkcsFEX2z_USH/view",
+      "driveFileName": "1791_fast_model_editing_at_scale.pdf",
+      "tags": {
+        "topic": [
+          "Knowledge Editing",
+          "Meta-Learning"
+        ],
+        "type": [
+          "Method"
+        ],
+        "role": [
+          "基石必读",
+          "Baseline",
+          "待引用"
+        ],
+        "status": [
+          "精读"
+        ]
+      },
+      "notes": "## 核心看点\n**元学习知识编辑代表作（MEND）**：利用一阶梯度的秩一分解性质，训练轻量超网络将标准微调梯度变换为局部安全的参数更新。\n\n> **Abstract**: While large pre-trained models have enabled impressive results on a variety of downstream tasks, the largest existing models still make errors, and even accurate predictions may become outdated over time. Because detecting all such failures at training time is impossible, enabling both developers and end users of such models to correct inaccurate outputs while leaving the model otherwise intact is desirable. However, the distributed, black-box nature of the representations learned by large neural networks makes producing such targeted edits difficult. If presented with only a single problematic input and new desired output, fine-tuning approaches tend to overfit; other editing algorithms are either computationally infeasible or simply ineffective when applied to very large models. To enable easy post-hoc editing at scale, we propose Model...\n\n## 个人补充笔记\n- **可借鉴点 / 对比实验备忘**：\n- **局限与思考**：",
+      "createdAt": "2026-09-09T02:56:41.908Z",
+      "updatedAt": "2026-12-06T08:33:00.000Z"
+    },
+    {
+      "id": "paper-1gksdtio-4",
+      "title": "Memory-Based Model Editing at Scale (SERAC)",
+      "authors": "Eric Mitchell, Charles Lin, Antoine Bosselut, Christopher D. Manning, Chelsea Finn",
+      "venue": "ICML",
+      "year": "2022",
+      "arxivId": "2206.06520",
+      "externalPdfUrl": "https://arxiv.org/pdf/2206.06520.pdf",
+      "driveFileId": "1GKSDtiO-4IMtsJUfomnLpP3scmi0MalJ",
+      "driveFileUrl": "https://drive.google.com/file/d/1GKSDtiO-4IMtsJUfomnLpP3scmi0MalJ/view",
+      "driveFileName": "mitchell22a.pdf",
+      "tags": {
+        "topic": [
+          "Knowledge Editing",
+          "Memory-Based"
+        ],
+        "type": [
+          "Method"
+        ],
+        "role": [
+          "基石必读",
+          "Baseline",
+          "待引用"
+        ],
+        "status": [
+          "精读"
+        ]
+      },
+      "notes": "## 核心看点\n**外部记忆范式代表作（SERAC）**：不修改基座模型权重，而是将编辑存入显式外部记忆，通过 Scope Classifier 判断输入是否命中编辑范围并路由至小型反事实模型。\n\n> **Abstract**: Even the largest neural networks make errors, and once-correct predictions can become invalid as the world changes. Model editors make local updates to the behavior of base (pre-trained) models to inject updated knowledge or correct undesirable behaviors. Existing model editors have shown promise, but also suffer from insufficient expressiveness: they struggle to accurately model an edit’s intended scope (examples affected by the edit), leading to inaccurate predictions for test inputs loosely related to the edit, and they often fail altogether after many edits. As a highercapacity alternative, we propose Semi-Parametric Editing with a Retrieval-Augmented Counterfactual Model (SERAC), which stores edits in an explicit memory and learns to reason over them to modulate the base model’s predictions as needed. To enable more rigorous evaluati...\n\n## 个人补充笔记\n- **可借鉴点 / 对比实验备忘**：\n- **局限与思考**：",
+      "createdAt": "2026-09-08T08:11:21.052Z",
+      "updatedAt": "2026-12-06T08:33:00.000Z"
+    },
+    {
+      "id": "paper-12nfbek0il",
+      "title": "Editing Large Language Models: Problems, Methods, and Opportunities",
+      "authors": "Yunzhi Yao, Peng Wang, Bozhong Tian, Siyuan Cheng, Zhoubo Li, Shumin Deng, Huajun Chen, Ningyu Zhang",
+      "venue": "EMNLP",
+      "year": "2023",
+      "arxivId": "2305.13172",
+      "externalPdfUrl": "https://arxiv.org/pdf/2305.13172.pdf",
+      "driveFileId": "12nfbEk0iLh3Wc0wdzlBkmvDKhkHUF7Ao",
+      "driveFileUrl": "https://drive.google.com/file/d/12nfbEk0iLh3Wc0wdzlBkmvDKhkHUF7Ao/view",
+      "driveFileName": "2305.13172v3.pdf",
+      "tags": {
+        "topic": [
+          "Knowledge Editing"
+        ],
+        "type": [
+          "Survey",
+          "Benchmark"
+        ],
+        "role": [
+          "基石必读",
+          "待引用"
+        ],
+        "status": [
+          "精读"
+        ]
+      },
+      "notes": "## 核心看点\n系统梳理大模型知识编辑任务定义、三大技术路线（Memory-based / Meta-learning / Locate-then-Edit）及 Portability 等核心评测维度。\n\n> **Abstract**: Despite the ability to train capable LLMs, the methodology for maintaining their relevancy and rectifying errors remains elusive. To this end, the past few years have witnessed a surge in techniques for editing LLMs, the objective of which is to efficiently alter the behavior of LLMs within a specific domain without negatively impacting performance across other inputs. This paper embarks on a deep exploration of the problems, methods, and opportunities related to model editing for LLMs. In particular, we provide an exhaustive overview of the task definition and challenges associated with model editing, along with an in-depth empirical analysis of the most progressive methods currently at our disposal. We also build a new benchmark dataset to facilitate a more robust evaluation and pinpoint enduring issues intrinsic to existing techniques....\n\n## 个人补充笔记\n- **可借鉴点 / 对比实验备忘**：\n- **局限与思考**：",
+      "createdAt": "2026-09-04T06:35:28.143Z",
+      "updatedAt": "2026-12-06T08:33:00.000Z"
+    },
+    {
+      "id": "paper-1h0xt1vm4k",
+      "title": "A Comprehensive Study of Knowledge Editing for Large Language Models (KnowEdit)",
+      "authors": "Ningyu Zhang, Yunzhi Yao, Bozhong Tian, Peng Wang, Shumin Deng, Huajun Chen, et al.",
+      "venue": "arXiv",
+      "year": "2024",
+      "arxivId": "2401.01286",
+      "externalPdfUrl": "https://arxiv.org/pdf/2401.01286.pdf",
+      "driveFileId": "1H0xt1Vm4k8MMx64FORRps3fUcXur8EQT",
+      "driveFileUrl": "https://drive.google.com/file/d/1H0xt1Vm4k8MMx64FORRps3fUcXur8EQT/view",
+      "driveFileName": "2401.01286v5.pdf",
+      "tags": {
+        "topic": [
+          "Knowledge Editing",
+          "Interpretability"
+        ],
+        "type": [
+          "Survey",
+          "Benchmark",
+          "Analysis"
+        ],
+        "role": [
+          "待引用",
+          "Baseline"
+        ],
+        "status": [
+          "精读"
+        ]
+      },
+      "notes": "## 核心看点\n提出统一分类体系（外部知识 / 融合知识 / 内在参数编辑）与综合评测基准 **KnowEdit**，并深入对比各类方法的知识定位与下游影响。\n\n> **Abstract**: Large Language Models (LLMs) have shown extraordinary capabilities in understanding and generating text that closely mirrors human communication. However, a primary limitation lies in the significant computational demands during training, arising from their extensive parameterization. This challenge is further intensified by the dynamic nature of the world, necessitating frequent updates to LLMs to correct outdated information or integrate new knowledge, thereby ensuring their continued relevance. Note that many applications demand continual model adjustments post-training to address deficiencies or undesirable behaviors. There is an increasing interest in efficient, lightweight methods for onthe-fly model modifications. To this end, recent years have seen a burgeoning in the techniques of knowledge editing for LLMs, which aim to efficien...\n\n## 个人补充笔记\n- **可借鉴点 / 对比实验备忘**：\n- **局限与思考**：",
+      "createdAt": "2026-09-08T02:41:17.191Z",
+      "updatedAt": "2026-12-06T08:33:00.000Z"
+    },
+    {
+      "id": "paper-10beuu1aou",
+      "title": "Knowledge Editing for Large Language Models: A Survey",
+      "authors": "Song Wang, Yaochen Zhu, Haochen Liu, Zaiyi Zheng, Chen Chen, Jundong Li",
+      "venue": "ACM CSUR",
+      "year": "2024",
+      "arxivId": "",
+      "externalPdfUrl": "",
+      "driveFileId": "10beUU1AouSTGtI1qGKchBuB2OKegrLUH",
+      "driveFileUrl": "https://drive.google.com/file/d/10beUU1AouSTGtI1qGKchBuB2OKegrLUH/view",
+      "driveFileName": "3698590.pdf",
+      "tags": {
+        "topic": [
+          "Knowledge Editing"
+        ],
+        "type": [
+          "Survey"
+        ],
+        "role": [
+          "待引用"
+        ],
+        "status": [
+          "略读"
+        ]
+      },
+      "notes": "## 核心看点\nACM Computing Surveys 综述：从新知识引入机制角度建立大模型知识编辑（KME）分类法，总结评测数据集、应用场景与现实部署挑战。\n\n> **Abstract**: iversity of Virginia, Charlottesville, United States ZAIYI ZHENG,University of Virginia, Charlottesville, United States CHEN CHEN,University of Virginia, Charlottesville, United States JUNDONG LI,University of Virginia, Charlottesville, United States Large Language Models (LLMs) have recently transformed both the academic and industrial landscapes due to their remarkable capacity to understand, analyze, and generate texts based on their vast knowledge and reasoning ability. Nevertheless, one major drawback of LLMs is their substantial computational cost for pre-training due to their unprecedented amounts of parameters. The disadvantage is exacerbated when new knowledge frequently needs to be introduced into the pre-trained model. Therefore, it is imperative to develop effective and efficient techniques to update pre-trained LLMs. Traditio...\n\n## 个人补充笔记\n- **可借鉴点 / 对比实验备忘**：\n- **局限与思考**：",
+      "createdAt": "2026-09-08T06:46:06.242Z",
+      "updatedAt": "2026-12-06T08:33:00.000Z"
+    },
+    {
+      "id": "paper-1voulknwqm",
+      "title": "Lifelong Knowledge Editing for LLMs with Retrieval-Augmented Continuous Prompt Learning (RECIPE)",
+      "authors": "Qizhou Chen, Taolin Zhang, Xiaofeng He, Dongyang Li, Chengyu Wang, Longtao Huang, Hui Xue",
+      "venue": "EMNLP",
+      "year": "2024",
+      "arxivId": "",
+      "externalPdfUrl": "",
+      "driveFileId": "1voUlknwQMTxpQ_etjm1d_MnmmnfSmtb-",
+      "driveFileUrl": "https://drive.google.com/file/d/1voUlknwQMTxpQ_etjm1d_MnmmnfSmtb-/view",
+      "driveFileName": "2024_EMNLP_RECIPE_Lifelong_Knowledge_Editing.pdf",
+      "tags": {
+        "topic": [
+          "Knowledge Editing",
+          "Lifelong Editing",
+          "Memory-Based",
+          "RAG"
+        ],
+        "type": [
+          "Method"
+        ],
+        "role": [
+          "Baseline",
+          "灵感来源"
+        ],
+        "status": [
+          "精读"
+        ]
+      },
+      "notes": "## 核心看点\n**RECIPE**：将知识条目转化为简短连续前缀 Prompt 并配合知识哨兵（Knowledge Sentinel）检索路由，在冻结骨干参数下兼顾终身编辑效率与推理泛化。\n\n> **Abstract**: Model editing aims to correct outdated or erroneous knowledge in large language models (LLMs) without the need for costly retraining. Lifelong model editing is the most challenging task that caters to the continuous editing requirements of LLMs. Prior works primarily focus on single or batch editing; nevertheless, these methods fall short in lifelong editing scenarios due to catastrophic knowledge forgetting and the degradation of model performance. Although retrieval-based methods alleviate these issues, they are impeded by slow and cumbersome processes of integrating the retrieved knowledge into the model. In this work, we introduce RECIPE, a RetriEval-augmented ContInuous Prompt lEarning method, to boost editing efficacy and inference efficiency in lifelong learning. RECIPE first converts knowledge statements into short and informative...\n\n## 个人补充笔记\n- **可借鉴点 / 对比实验备忘**：\n- **局限与思考**：",
+      "createdAt": "2026-09-10T06:17:02.941Z",
+      "updatedAt": "2026-12-06T08:33:00.000Z"
+    },
+    {
+      "id": "paper-1heg6wqsvq",
+      "title": "WISE: Rethinking the Knowledge Memory for Lifelong Model Editing of Large Language Models",
+      "authors": "Peng Wang, Zexi Li, Ningyu Zhang, Ziwen Xu, Yunzhi Yao, Yong Jiang, Pengjun Xie, Fei Huang, Huajun Chen",
+      "venue": "NeurIPS",
+      "year": "2024",
+      "arxivId": "",
+      "externalPdfUrl": "",
+      "driveFileId": "1heG6WQSVqSG3-RcX_yG_qzs3vyMwBhB1",
+      "driveFileUrl": "https://drive.google.com/file/d/1heG6WQSVqSG3-RcX_yG_qzs3vyMwBhB1/view",
+      "driveFileName": "2024_NeurIPS_WISE_Rethinking_the_Knowledge_Memory.pdf",
+      "tags": {
+        "topic": [
+          "Knowledge Editing",
+          "Lifelong Editing",
+          "Memory-Based"
+        ],
+        "type": [
+          "Method"
+        ],
+        "role": [
+          "基石必读",
+          "Baseline",
+          "待引用"
+        ],
+        "status": [
+          "精读"
+        ]
+      },
+      "notes": "## 核心看点\n**WISE**：设计双参数记忆架构（主预训练记忆 + 侧记忆 Side Memory）与知识分片合并机制，解决终身知识编辑中短期检索与长期参数编辑之间的不可能三角。\n\n> **Abstract**: Large language models (LLMs) need knowledge updates to meet the ever-growing world facts and correct the hallucinated responses, facilitating the methods of lifelong model editing. Where the updated knowledge resides in memories is a fundamental question for model editing. In this paper, we find that editing either long-term memory (direct model parameters) or working memory (nonparametric knowledge of neural network activations/representations by retrieval) will result in an impossible triangle—reliability, generalization, and locality can not be realized together in the lifelong editing settings. For long-term memory, directly editing the parameters will cause conflicts with irrelevant pretrained knowledge or previous edits (poor reliability and locality). For working memory, retrieval-based activations can hardly make the model underst...\n\n## 个人补充笔记\n- **可借鉴点 / 对比实验备忘**：\n- **局限与思考**：",
+      "createdAt": "2026-09-10T06:17:02.947Z",
+      "updatedAt": "2026-12-06T08:33:00.000Z"
+    },
+    {
+      "id": "paper-16x0sl5kg1",
+      "title": "AlphaEdit: Null-Space Constrained Knowledge Editing for Language Models",
+      "authors": "Junfeng Fang, Houcheng Jiang, Kun Wang, Yunshan Ma, Jie Shi, Xiang Wang, Xiangnan He, Tat-Seng Chua",
+      "venue": "ICLR",
+      "year": "2025",
+      "arxivId": "",
+      "externalPdfUrl": "",
+      "driveFileId": "16X0SL5Kg1ity94MNc3_TtttYHdF783DU",
+      "driveFileUrl": "https://drive.google.com/file/d/16X0SL5Kg1ity94MNc3_TtttYHdF783DU/view",
+      "driveFileName": "2025_ICLR_AlphaEdit_Null-Space_Constrained_Knowledge_Editing.pdf",
+      "tags": {
+        "topic": [
+          "Knowledge Editing",
+          "Locate-then-Edit",
+          "Lifelong Editing"
+        ],
+        "type": [
+          "Method"
+        ],
+        "role": [
+          "基石必读",
+          "Baseline",
+          "灵感来源"
+        ],
+        "status": [
+          "精读"
+        ]
+      },
+      "notes": "## 核心看点\n**AlphaEdit**：在更新 MLP 权重前将扰动投影到保留知识的**零空间（Null Space）**上，仅需一行投影代码即可大幅消除连续编辑对原有模型能力的破坏。\n\n> **Abstract**: Large language models (LLMs) often exhibit hallucinations, producing incorrect or outdated knowledge. Hence, model editing methods have emerged to enable targeted knowledge updates. To achieve this, a prevailing paradigm is the locatingthen-editing approach, which first locates influential parameters and then edits them by introducing a perturbation. While effective, current studies have demonstrated that this perturbation inevitably disrupts the originally preserved knowledge within LLMs, especially in sequential editing scenarios. To address this, we introduce AlphaEdit, a novel solution that projects perturbation into the null space of the preserved knowledge before applying it to the parameters. We theoretically prove that this projection ensures the output of post-edited LLMs remains unchanged when querying about the preserved knowle...\n\n## 个人补充笔记\n- **可借鉴点 / 对比实验备忘**：\n- **局限与思考**：",
+      "createdAt": "2026-09-10T06:17:02.958Z",
+      "updatedAt": "2026-12-06T08:33:00.000Z"
+    },
+    {
+      "id": "paper-1ces-7wxc2",
+      "title": "OVERTONE: Mitigating Heterogeneous Token Overfitting in LLM Knowledge Editing",
+      "authors": "Tianci Liu, Ruirui Li, Zihan Dong, Hui Liu, Xianfeng Tang, Qingyu Yin, Linjun Zhang, Haoyu Wang, Jing Gao",
+      "venue": "ICML",
+      "year": "2025",
+      "arxivId": "",
+      "externalPdfUrl": "",
+      "driveFileId": "1cEs-7WXC25_zUOXHGSHCBv6pYAKK0NLJ",
+      "driveFileUrl": "https://drive.google.com/file/d/1cEs-7WXC25_zUOXHGSHCBv6pYAKK0NLJ/view",
+      "driveFileName": "2025_ICML_OVERTONE_Mitigating_Heterogeneous_Token_Overfitting.pdf",
+      "tags": {
+        "topic": [
+          "Knowledge Editing",
+          "Locate-then-Edit"
+        ],
+        "type": [
+          "Method",
+          "Analysis"
+        ],
+        "role": [
+          "灵感来源",
+          "待引用"
+        ],
+        "status": [
+          "精读"
+        ]
+      },
+      "notes": "## 核心看点\n揭示知识编辑中不同位置 Token 过拟合程度不均（Heterogeneous Token Overfitting）导致推理与上下文泛化下降的现象，并提出自适应平滑缓解策略 **OVERTONE**。\n\n> **Abstract**: Large language models (LLMs) have achieved remarkable performance on various natural language tasks. However, they are trained on static corpora and their knowledge can become outdated quickly in the fast-changing world. This motivates the development of knowledge editing (KE) to update specific knowledge in LLMs without changing unrelated others or compromising their pre-trained capabilities. Previous efforts sought to update a small amount of parameters of a LLM and proved effective for making selective updates. Nonetheless, the edited LLM often exhibits degraded ability to reason about the new knowledge. In this work, we identify a key issue: heterogeneous token overfitting (HTO), where the LLM overfits different tokens in the provided knowledge at varying rates. To tackle this, we propose OVERTONE, a token-level smoothing method that ...\n\n## 个人补充笔记\n- **可借鉴点 / 对比实验备忘**：\n- **局限与思考**：",
+      "createdAt": "2026-09-10T06:17:02.966Z",
+      "updatedAt": "2026-12-06T08:33:00.000Z"
+    },
+    {
+      "id": "paper-1quevprjqm",
+      "title": "Representation Shattering in Transformers: A Synthetic Study with Knowledge Editing",
+      "authors": "Kento Nishi, Rahul Ramesh, Maya Okawa, Mikail Khona, Hidenori Tanaka, Ekdeep Singh Lubana",
+      "venue": "ICML",
+      "year": "2025",
+      "arxivId": "",
+      "externalPdfUrl": "",
+      "driveFileId": "1quEVpRjqmRekoEb8HrMSqe0GGWFo0yYN",
+      "driveFileUrl": "https://drive.google.com/file/d/1quEVpRjqmRekoEb8HrMSqe0GGWFo0yYN/view",
+      "driveFileName": "2025_ICML_Representation_Shattering_in_Transformers.pdf",
+      "tags": {
+        "topic": [
+          "Knowledge Editing",
+          "Interpretability"
+        ],
+        "type": [
+          "Analysis"
+        ],
+        "role": [
+          "局限/反例",
+          "灵感来源",
+          "待引用"
+        ],
+        "status": [
+          "精读"
+        ]
+      },
+      "notes": "## 核心看点\n通过受控合成数据从机理角度揭示参数知识编辑为何破坏模型通用能力：过度编辑会打破事实潜流形几何结构（**Representation Shattering 表征碎裂**）。\n\n> **Abstract**: Knowledge Editing (KE) algorithms alter models’ weights to perform targeted updates to incorrect, outdated, or otherwise unwanted factual associations. However, recent work has shown that applying KE can adversely affect models’ broader factual recall accuracy and diminish their reasoning abilities. Although these studies give insights into the potential harms of KE algorithms, e.g., performance evaluations on benchmarks, little is understood about why such destructive failures occur. Motivated by this, we define a novel synthetic task in which a Transformer is trained from scratch to internalize a “structured” knowledge graph. The structure enforces relationships between entities of the graph, such that editing a factual association has “trickling effects” on other entities (e.g., altering X’s parent is Y to Z affects who X’s siblings’ p...\n\n## 个人补充笔记\n- **可借鉴点 / 对比实验备忘**：\n- **局限与思考**：",
+      "createdAt": "2026-09-10T06:17:03.037Z",
+      "updatedAt": "2026-12-06T08:33:00.000Z"
+    },
+    {
+      "id": "paper-1uxsf8bzmo",
+      "title": "WikiBigEdit: Understanding the Limits of Lifelong Knowledge Editing in LLMs",
+      "authors": "Lukas Thede, Karsten Roth, Matthias Bethge, Zeynep Akata, Thomas Hartvigsen",
+      "venue": "ICML",
+      "year": "2025",
+      "arxivId": "",
+      "externalPdfUrl": "",
+      "driveFileId": "1uXsF8BzmOr6p7uI_Faa-EQB9zDXUD2zi",
+      "driveFileUrl": "https://drive.google.com/file/d/1uXsF8BzmOr6p7uI_Faa-EQB9zDXUD2zi/view",
+      "driveFileName": "2025_ICML_WikiBigEdit_Limits_of_Lifelong_Knowledge_Editing.pdf",
+      "tags": {
+        "topic": [
+          "Knowledge Editing",
+          "Lifelong Editing"
+        ],
+        "type": [
+          "Benchmark",
+          "Analysis"
+        ],
+        "role": [
+          "局限/反例",
+          "Baseline",
+          "待引用"
+        ],
+        "status": [
+          "精读"
+        ]
+      },
+      "notes": "## 核心看点\n构建真实维基百科时间演化的大规模评测集 **WikiBigEdit**（超 50 万条真实事实更新），系统检验现有终身知识编辑方法在超大规模连续更新下的性能边界。\n\n> **Abstract**: Keeping large language models factually up-todate is crucial for deployment, yet costly retraining remains a challenge. Knowledge editing offers a promising alternative, but methods are only tested on small-scale or synthetic edit benchmarks. In this work, we aim to bridge research into lifelong knowledge editing to real-world edits at a practically relevant scale. We first introduce WikiBigEdit; a large-scale benchmark of realworld Wikidata edits, built to automatically extend lifelong for future-proof benchmarking. In its first instance, it includes over 500K questionanswer pairs for knowledge editing alongside a comprehensive evaluation pipeline. Finally, we use WikiBigEdit to study existing knowledge editing techniques’ ability to incorporate large volumes of real-world facts and contrast their capabilities to generic modification tec...\n\n## 个人补充笔记\n- **可借鉴点 / 对比实验备忘**：\n- **局限与思考**：",
+      "createdAt": "2026-09-10T06:17:03.028Z",
+      "updatedAt": "2026-12-06T08:33:00.000Z"
+    },
+    {
+      "id": "paper-1a6n7_bddn",
+      "title": "LyapLock: Bounded Knowledge Preservation in Sequential Large Language Model Editing",
+      "authors": "Peng Wang, Biyu Zhou, Xuehai Tang, Jizhong Han, Songlin Hu",
+      "venue": "EMNLP",
+      "year": "2025",
+      "arxivId": "",
+      "externalPdfUrl": "",
+      "driveFileId": "1A6N7_bDdNpJOchMxNJf8m5LvwipDfJq4",
+      "driveFileUrl": "https://drive.google.com/file/d/1A6N7_bDdNpJOchMxNJf8m5LvwipDfJq4/view",
+      "driveFileName": "LyapLock.pdf",
+      "tags": {
+        "topic": [
+          "Knowledge Editing",
+          "Lifelong Editing",
+          "Locate-then-Edit"
+        ],
+        "type": [
+          "Method"
+        ],
+        "role": [
+          "Baseline",
+          "灵感来源"
+        ],
+        "status": [
+          "精读"
+        ]
+      },
+      "notes": "## 核心看点\n**LyapLock**：引入控制论中的李雅普诺夫（Lyapunov）稳定性约束，将顺序知识编辑建模为时变优化队列，在理论上保证长期编辑下的有界知识保留。\n\n> **Abstract**: Large Language Models often contain factually incorrect or outdated knowledge, giving rise to model editing methods for precise knowledge updates. However, current mainstream locate-then-edit approaches exhibit a progressive performance decline during sequential editing, due to inadequate mechanisms for long-term knowledge preservation. To tackle this, we model the sequential editing as a constrained stochastic programming. Given the challenges posed by the cumulative preservation error constraint and the gradually revealed editing tasks, LyapLock is proposed. It integrates queuing theory and Lyapunov optimization to decompose the long-term constrained programming into tractable stepwise subproblems for efficient solving. This is the first model editing framework with rigorous theoretical guarantees, achieving asymptotic optimal editing p...\n\n## 个人补充笔记\n- **可借鉴点 / 对比实验备忘**：\n- **局限与思考**：",
+      "createdAt": "2026-11-27T08:07:39.022Z",
+      "updatedAt": "2026-12-06T08:33:00.000Z"
+    },
+    {
+      "id": "paper-1x3tmuvdu5",
+      "title": "ACE: Attribution-Controlled Knowledge Editing for Multi-Hop Factual Recall",
+      "authors": "Jiayu Yang, Yuxuan Fan, Songning Lai, Shengen Wu, Jiaqi Tang, Chun Kang, Zhijiang Guo, Yutao Yue",
+      "venue": "ICLR",
+      "year": "2026",
+      "arxivId": "",
+      "externalPdfUrl": "",
+      "driveFileId": "1X3tmuVDu5-O3h2r4dlRClg3lRU59SBaA",
+      "driveFileUrl": "https://drive.google.com/file/d/1X3tmuVDu5-O3h2r4dlRClg3lRU59SBaA/view",
+      "driveFileName": "ICLR-2026-ace-attribution-controlled-knowledge-editing-for-multi-hop-factual-recall-Paper-Conference.pdf",
+      "tags": {
+        "topic": [
+          "Knowledge Editing",
+          "Locate-then-Edit",
+          "Interpretability"
+        ],
+        "type": [
+          "Method",
+          "Analysis"
+        ],
+        "role": [
+          "灵感来源",
+          "Baseline"
+        ],
+        "status": [
+          "精读"
+        ]
+      },
+      "notes": "## 核心看点\n**ACE**：针对多跳推理（Multi-Hop Recall / Portability）编辑衰减问题，利用归因控制精准定位跨跳传递关键神经元并约束多跳表示对齐。\n\n> **Abstract**: Large Language Models (LLMs) require efficient knowledge editing (KE) to update factual information, yet existing methods exhibit significant performance decay in multi-hop factual recall. This failure is particularly acute when edits involve intermediate implicit subjects within reasoning chains. Through causal analysis, we reveal that this limitation stems from an oversight of how chained knowledge is dynamically represented and utilized at the neuron level. We discover that during multi-hop reasoning, implicit subjects function as “query neurons”, which sequentially activate corresponding “value neurons” across transformer layers to accumulate information toward the final answer—a dynamic prior KE work has overlooked. Guided by this insight, we propose ACE (Attribution-Controlled Knowledge Editing), a framework that leverages neuron-le...\n\n## 个人补充笔记\n- **可借鉴点 / 对比实验备忘**：\n- **局限与思考**：",
+      "createdAt": "2026-10-09T08:36:10.636Z",
+      "updatedAt": "2026-12-06T08:33:00.000Z"
+    },
+    {
+      "id": "paper-1o9rtpvc0i",
+      "title": "CAKE: Causal-Guided Adaptive Knowledge Editing for LLMs",
+      "authors": "Shuxin Liu, Jianhao Zhang",
+      "venue": "ACL",
+      "year": "2026",
+      "arxivId": "",
+      "externalPdfUrl": "",
+      "driveFileId": "1O9rtPVC0IhTnKfBiLAyH7FcQPurrht_J",
+      "driveFileUrl": "https://drive.google.com/file/d/1O9rtPVC0IhTnKfBiLAyH7FcQPurrht_J/view",
+      "driveFileName": "2026_ACL_CAKE_Causal-Guided_Adaptive_Knowledge_Editing.pdf",
+      "tags": {
+        "topic": [
+          "Knowledge Editing",
+          "Locate-then-Edit",
+          "Interpretability"
+        ],
+        "type": [
+          "Method"
+        ],
+        "role": [
+          "灵感来源",
+          "Baseline"
+        ],
+        "status": [
+          "精读"
+        ]
+      },
+      "notes": "## 核心看点\n**CAKE**：突破固定编辑层的假设，提出因果引导的自适应层与更新强度调节策略，以相近开销提升不同类型事实知识的编辑效果。\n\n> **Abstract**: LLMs have static pre-trained knowledge, leading to obsolescence and hallucinations. Knowledge Editing (KE) addresses these issues and typically requires multi-layer modifications. However, existing state-ofthe-art methods, largely following the Locate–Select–Assign–Edit (LSAE) paradigm, rely on fixed-layer selection and uniform residual assignment, ignoring the heterogeneous causal efficacy of different layers. To bridge this, we propose CAKE (Causal-Guided Adaptive Knowledge Editing), a collaborative editing method within the more general Locate–Weight–Assign–Edit (LWAE) paradigm that: (1) selectively identifies critical layers via causal tracing scores; and (2) adaptively allocates editing burdens based on causal weights rather than uniform assumptions. We formulate residual assignment as a constrained quadratic optimization problem and...\n\n## 个人补充笔记\n- **可借鉴点 / 对比实验备忘**：\n- **局限与思考**：",
+      "createdAt": "2026-09-10T06:17:03.034Z",
+      "updatedAt": "2026-12-06T08:33:00.000Z"
+    },
+    {
+      "id": "paper-1bfms0au_w",
+      "title": "Aligning Language Models with Real-time Knowledge Editing (CRAFT / KEDAS)",
+      "authors": "Chenming Tang, Yutong Yang, Kexue Wang, Yunfang Wu",
+      "venue": "ACL",
+      "year": "2026",
+      "arxivId": "",
+      "externalPdfUrl": "",
+      "driveFileId": "1BFMS0au_W1EGn11D6JyjUbmAOVSi4iN8",
+      "driveFileUrl": "https://drive.google.com/file/d/1BFMS0au_W1EGn11D6JyjUbmAOVSi4iN8/view",
+      "driveFileName": "2026_ACL_CRAFT_KEDAS_Real-time_Knowledge_Editing.pdf",
+      "tags": {
+        "topic": [
+          "Knowledge Editing",
+          "Lifelong Editing"
+        ],
+        "type": [
+          "Method",
+          "Benchmark"
+        ],
+        "role": [
+          "灵感来源",
+          "待引用"
+        ],
+        "status": [
+          "精读"
+        ]
+      },
+      "notes": "## 核心看点\n面向真实世界实时流式知识更新场景，研究如何让大模型与实时演化知识保持对齐与一致性。\n\n> **Abstract**: Knowledge editing aims to modify outdated knowledge in language models efficiently while retaining their original capabilities. Mainstream datasets for knowledge editing are predominantly static and fail to keep in pace with the evolving real-world knowledge. In this work, we introduce CRAFT, an everevolving real-world dataset for knowledge editing. It evaluates models on temporal locality, common-sense locality, composite portability and alias portability, providing a comprehensive and challenging evaluation for knowledge editing, on which previous methods hardly achieve balanced performance. Towards flexible real-time knowledge editing, we propose KEDAS, a novel paradigm of knowledge editing alignment featuring diverse edit augmentation and self-adaptive post-alignment inference, exhibiting significant performance gain on both CRAFT and...\n\n## 个人补充笔记\n- **可借鉴点 / 对比实验备忘**：\n- **局限与思考**：",
+      "createdAt": "2026-09-10T06:17:03.046Z",
+      "updatedAt": "2026-12-06T08:33:00.000Z"
+    },
+    {
+      "id": "paper-1yu-6v1ilg",
+      "title": "Norm Anchors Make Model Edits Last (NAS)",
+      "authors": "Mingda Liu, Zhenghan Zhu, Ze'an Miao, Katsuki Fujisawa",
+      "venue": "arXiv",
+      "year": "2026",
+      "arxivId": "2602.02543",
+      "externalPdfUrl": "https://arxiv.org/pdf/2602.02543.pdf",
+      "driveFileId": "1yU-6V1IlGdMoXuwO5p-1op4R-7_grAoN",
+      "driveFileUrl": "https://drive.google.com/file/d/1yU-6V1IlGdMoXuwO5p-1op4R-7_grAoN/view",
+      "driveFileName": "2602.02543v3.pdf",
+      "tags": {
+        "topic": [
+          "Knowledge Editing",
+          "Lifelong Editing",
+          "Locate-then-Edit"
+        ],
+        "type": [
+          "Method",
+          "Analysis"
+        ],
+        "role": [
+          "灵感来源",
+          "Baseline"
+        ],
+        "status": [
+          "精读"
+        ]
+      },
+      "notes": "## 核心看点\n发现顺序 Locate-and-Edit 崩溃的根源在于目标 Value 向量与编辑后 MLP 权重相互放大的**正反馈范数爆炸循环**，提出即插即用稳定器 **Norm-Anchor Scaling (NAS)**。\n\n> **Abstract**: Sequential Locate-and-Edit (L&E) model editing can fail abruptly after many edits. We identify and formalize this failure as a positive norm-feedback loop, in which solved value vectors and edited MLP weights progressively amplify each other, degrading edit quality and eventually collapsing model capabilities. Our analysis shows that this feedback can yield approximately exponential norm growth under standard L&E dynamics, and can remain unresolved by existing increment-level regularizers or update clamps. We propose Norm-Anchor Scaling (NAS), a plug-in stabilizer that breaks this loop by rescaling each solved value vector to an originalmodel reference norm. Across multiple LLM backbones, datasets, and L&E editors, NAS extends the usable editing horizon by more than 4× and improves long-run editing performance by 72.2% on average, while p...\n\n## 个人补充笔记\n- **可借鉴点 / 对比实验备忘**：\n- **局限与思考**：",
+      "createdAt": "2026-10-14T07:17:44.000Z",
+      "updatedAt": "2026-12-06T08:33:00.000Z"
+    },
+    {
+      "id": "paper-1giqh7xact",
+      "title": "CASE: Conflict-assessed Knowledge-sensitive Neuron Tuning for Lifelong Model Editing",
+      "authors": "Zhange Zhang, Yuqing Ma, Yulong Wang, Tianbo Wang, Jiakai Wang, Simin Li, Xianglong Liu",
+      "venue": "Preprint",
+      "year": "2026",
+      "arxivId": "",
+      "externalPdfUrl": "",
+      "driveFileId": "1GIqh7XACt4Enb2TYw6T2bG2jNE8DubJb",
+      "driveFileUrl": "https://drive.google.com/file/d/1GIqh7XACt4Enb2TYw6T2bG2jNE8DubJb/view",
+      "driveFileName": "CASE.pdf",
+      "tags": {
+        "topic": [
+          "Knowledge Editing",
+          "Lifelong Editing",
+          "Interpretability"
+        ],
+        "type": [
+          "Method"
+        ],
+        "role": [
+          "灵感来源",
+          "Baseline"
+        ],
+        "status": [
+          "精读"
+        ]
+      },
+      "notes": "## 核心看点\n**CASE**：结合冲突评估子空间分配（CAA）与知识敏感神经元微调（KNT），定量评估连续编辑间的参数冲突以减少路由错误与灾难性遗忘。\n\n> **Abstract**: Large Language Models (LLMs) inevitably encounter factual hallucinations and knowledge obsolescence, necessitating lifelong knowledge editing to sustain reliability and factual advancement. While mainstream lifelong editing paradigms aim to alleviate knowledge forgetting through allocating and updating isolated parameter subspaces, they often overlook conflict assessment among distinct editing processes, leading to unjustified subspace allocation and indiscriminate neuron tuning. To address these issues, we propose the Conflict-Assessed Sensitive Editing (CASE) framework, which integrates a Conflict-Assessed Editing Allocation (CAA) module and a Knowledge-sensitive Neuron Tuning (KNT) strategy. The CAA module quantitatively assesses editing conflicts to enable justified subspace allocation, thereby reducing globally significant conflicts ...\n\n## 个人补充笔记\n- **可借鉴点 / 对比实验备忘**：\n- **局限与思考**：",
+      "createdAt": "2026-12-01T14:30:50.195Z",
+      "updatedAt": "2026-12-06T08:33:00.000Z"
+    },
+    {
+      "id": "paper-1ziegjaqfn",
+      "title": "HiEdit: Lifelong Model Editing with Hierarchical Reinforcement Learning",
+      "authors": "Yangfan Wang, Tianyang Sun, Chen Tang, Jie Liu, Wei Cai, Jingchi Jiang",
+      "venue": "Preprint",
+      "year": "2026",
+      "arxivId": "",
+      "externalPdfUrl": "",
+      "driveFileId": "1ZIegjAqfn_lKTirDSXZDAx9m-oijpkzW",
+      "driveFileUrl": "https://drive.google.com/file/d/1ZIegjAqfn_lKTirDSXZDAx9m-oijpkzW/view",
+      "driveFileName": "HiEdit.pdf",
+      "tags": {
+        "topic": [
+          "Knowledge Editing",
+          "Lifelong Editing"
+        ],
+        "type": [
+          "Method"
+        ],
+        "role": [
+          "灵感来源"
+        ],
+        "status": [
+          "精读"
+        ]
+      },
+      "notes": "## 核心看点\n**HiEdit**：针对不同知识存储在不同模型层的特性，采用分层强化学习（HRL）结合稀疏性内在奖励，为每条编辑样本动态选择最相关的编辑层。\n\n> **Abstract**: Lifelong model editing (LME) aims to sequentially rectify outdated or inaccurate knowledge in deployed LLMs while minimizing side effects on unrelated inputs. However, existing approaches typically apply parameter perturbations to a static and dense set of LLM layers for all editing instances. This practice is counter-intuitive, as we hypothesize that different pieces of knowledge are stored in distinct layers of the model. Neglecting this layer-wise specificity can impede adaptability in integrating new knowledge and result in catastrophic forgetting for both general and previously edited knowledge. To address this, we propose HiEdit, a hierarchical reinforcement learning framework that adaptively identifies the most knowledge-relevant layers for each editing instance. By enabling dynamic, instance-aware layer selection and incorporating...\n\n## 个人补充笔记\n- **可借鉴点 / 对比实验备忘**：\n- **局限与思考**：",
+      "createdAt": "2026-10-17T06:15:50.720Z",
+      "updatedAt": "2026-12-06T08:33:00.000Z"
     }
   ]
 }
