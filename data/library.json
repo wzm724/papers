@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-06T05:56:00.000Z",
+  "settings": {
+    "driveFolderId": "1EAt8w211P4skhsE5Sj-troFlKrUEdR-w",
+    "driveFolderName": "Papers_PDF_Backup",
+    "driveFolderUrl": "https://drive.google.com/drive/folders/1EAt8w211P4skhsE5Sj-troFlKrUEdR-w"
+  },
+  "taxonomy": {
+    "topic": {
+      "label": "研究主题",
+      "subtitle": "Topic · 技术子方向",
+      "tags": [
+        "Knowledge Editing",
+        "Locate-then-Edit",
+        "Memory-Based",
+        "Meta-Learning",
+        "Lifelong Editing",
+        "Multimodal Editing",
+        "Interpretability",
+        "Unlearning",
+        "Hallucination",
+        "RAG"
+      ]
+    },
+    "type": {
+      "label": "论文形态",
+      "subtitle": "Type · 贡献性质",
+      "tags": [
+        "Method",
+        "Analysis",
+        "Benchmark",
+        "Survey",
+        "Toolkit"
+      ]
+    },
+    "role": {
+      "label": "科研价值",
+      "subtitle": "Role · 对我研究的作用",
+      "tags": [
+        "基石必读",
+        "Baseline",
+        "灵感来源",
+        "待引用",
+        "局限/反例"
+      ]
+    },
+    "status": {
+      "label": "阅读状态",
+      "subtitle": "Status · 消化程度",
+      "tags": [
+        "精读",
+        "略读",
+        "待复读",
+        "已看代码/复现"
+      ]
+    }
+  },
+  "papers": [
+    {
+      "id": "paper-rome-2022",
+      "title": "Locating and Editing Factual Associations in GPT (ROME)",
+      "authors": "Kevin Meng, David Bau, Alex Andonian, Yonatan Belinkov",
+      "venue": "NeurIPS",
+      "year": "2022",
+      "arxivId": "2202.05262",
+      "externalPdfUrl": "https://arxiv.org/pdf/2202.05262.pdf",
+      "driveFileId": "",
+      "driveFileUrl": "",
+      "driveFileName": "",
+      "tags": {
+        "topic": ["Knowledge Editing", "Locate-then-Edit", "Interpretability"],
+        "type": ["Method", "Analysis", "Benchmark"],
+        "role": ["基石必读", "Baseline", "待引用"],
+        "status": ["精读"]
+      },
+      "notes": "## 核心问题与动机\n自回归语言模型（如 GPT）将事实性知识隐式存储在参数中，但究竟存储在哪些层与模块？如何在不重新训练整个模型的前提下，精确修改单条事实三元组 $(s, r, o) \\to (s, r, o^*)$？\n\n## 方法机制与公式\n1. **Causal Tracing（因果追踪定位）**：通过注入高斯噪声再逐层恢复隐藏状态，发现中层 **MLP 模块**在主体（Subject）最后一个 token 处起到关键的键值记忆（Key-Value Memory）作用。\n2. **Rank-One Model Editing (ROME)**：将单层 MLP 第二投影矩阵 $W_{proj}$ 视为线性联想记忆 $W K \\approx V$，通过带约束的秩一更新插入新事实 $(k_*, v_*)$：\n\n$$\\hat{W} = W + \\Lambda (C^{-1} k_*)^\\top$$\n\n其中 $C = K K^\\top$ 由维基百科语料估计协方差，保证原有知识不被破坏（Locality），而 $v_*$ 通过梯度优化使模型输出目标宾语 $o^*$。\n\n## 实验设置与关键结论\n- 提出 **CounterFact** 基准，区分表面改写（Paraphrase）与邻近主体干扰（Neighborhood Specificity）。\n- 在单一事实编辑上同时实现高 **Efficacy**、**Paraphrase Generality** 与 **Specificity**。\n\n## 个人思考与局限\n- 一次只针对单条编辑；大批量连续编辑时容易引发参数退化（后续 MEMIT 扩展到多层多条编辑）。\n- 未充分评估多跳推理（Ripple Effects）场景下的知识一致性。",
+      "createdAt": "2026-12-06T05:50:00.000Z",
+      "updatedAt": "2026-12-06T05:50:00.000Z"
+    },
+    {
+      "id": "paper-easyedit-2024",
+      "title": "EasyEdit: An Easy-to-use Knowledge Editing Framework for Large Language Models",
+      "authors": "Peng Wang, Ningyu Zhang, Xin Xie, Yunzhi Yao, Bozhong Tian, Mengru Wang, Zekun Xi, Siyuan Cheng, Kangwei Liu, Guozhou Zheng, Huajun Chen",
+      "venue": "ACL",
+      "year": "2024",
+      "arxivId": "2308.07269",
+      "externalPdfUrl": "https://arxiv.org/pdf/2308.07269.pdf",
+      "driveFileId": "",
+      "driveFileUrl": "",
+      "driveFileName": "",
+      "tags": {
+        "topic": ["Knowledge Editing", "Locate-then-Edit", "Memory-Based", "Meta-Learning"],
+        "type": ["Toolkit"],
+        "role": ["Baseline", "待引用"],
+        "status": ["已看代码/复现"]
+      },
+      "notes": "## 核心定位\n统一封装主流大模型知识编辑方法（`ROME`、`MEMIT`、`MEND`、`SERAC`、`IKE`、`KN`、`Grace` 等）的开源实验框架，统一了评测指标体系。\n\n## 四大核心评测指标\n- **Reliability（可靠性）**：编辑目标样本本身的准确率。\n- **Generality（泛化性）**：同义改写（Rephrase）输入下的准确率。\n- **Locality（局部性）**：无关邻近样本输出保持不变的比例。\n- **Portability（可迁移性）**：新知识能否泛化到多跳推理、逻辑逆转与同义替换下游问答。\n\n## 实验复现备忘\n- `hparams/` 目录下按模型（LLaMA-2 / GPT-J / Qwen 等）维护各编辑算法的定位层与学习率配置。\n- 新增自定义方法时可复用统一的 `BaseEditor` 与评测流水线。",
+      "createdAt": "2026-12-06T05:52:00.000Z",
+      "updatedAt": "2026-12-06T05:52:00.000Z"
+    }
+  ]
+}

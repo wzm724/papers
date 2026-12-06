@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Papers · 个人精读论文库与知识编辑笔记</title>
+  <meta name="description" content="个人已读科研论文管理库：支持四维正交标签筛选、Markdown 与 LaTeX 数学公式阅读笔记、arXiv 自动抓取以及 Google Drive 私密 PDF 分屏备份预览。" />
+
+  <!-- Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX Math Stylesheet -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+
+  <!-- Core Design System -->
+  <link rel="stylesheet" href="./styles/index.css" />
+
+  <!-- Favicon (Inline SVG Scholarly Bookmark) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23196f7a'/%3E%3Cpath d='M10 7h12a1 1 0 0 1 1 1v17l-7-4-7 4V8a1 1 0 0 1 1-1z' fill='%23fcfbf7'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <!-- Left Sidebar: Views & Four-Dimensional Orthogonal Tag Tree -->
+    <aside id="sidebar" class="sidebar" aria-label="论文分类与四维标签筛选">
+      <div class="sidebar-header">
+        <div class="brand-row">
+          <div class="brand-title">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+              </svg>
+            </span>
+            <span>Papers 论文书架</span>
+          </div>
+          <button type="button" id="btn-theme-toggle" class="mini-btn" title="切换深浅色主题">☾ 深色</button>
+        </div>
+
+        <button type="button" id="btn-sync-status" class="sync-badge" title="点击配置 GitHub 自动同步与 Google Drive 备份目录">
+          <span id="sync-dot" class="sync-dot"></span>
+          <span id="sync-text" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">正在加载论文库...</span>
+        </button>
+      </div>
+
+      <div class="sidebar-scroll">
+        <!-- Quick Views -->
+        <nav class="nav-group" aria-label="快捷视图">
+          <button type="button" class="nav-item active" data-preset="all" id="nav-preset-all">
+            <span class="nav-item-label">📚 全部已读论文</span>
+            <span id="count-all" class="nav-count">0</span>
+          </button>
+          <button type="button" class="nav-item" data-preset="drive_backed" id="nav-preset-drive">
+            <span class="nav-item-label">☁ 已备份 PDF (Drive)</span>
+            <span id="count-drive" class="nav-count">0</span>
+          </button>
+          <button type="button" class="nav-item" data-preset="baseline" id="nav-preset-baseline">
+            <span class="nav-item-label">⚔ 实验 Baseline</span>
+            <span id="count-baseline" class="nav-count">0</span>
+          </button>
+          <button type="button" class="nav-item" data-preset="revisit" id="nav-preset-revisit">
+            <span class="nav-item-label">🔖 待复读论文</span>
+            <span id="count-revisit" class="nav-count">0</span>
+          </button>
+        </nav>
+
+        <!-- 4D Tag Taxonomy Header -->
+        <div class="taxonomy-toolbar">
+          <span class="taxonomy-heading">四维正交标签</span>
+          <div class="taxonomy-actions">
+            <button type="button" id="btn-filter-mode" class="mini-btn" title="切换多标签交集/并集筛选">交集 AND</button>
+            <button type="button" id="btn-open-tag-manager" class="mini-btn" title="新增、重命名或删除各维度标签">管理标签</button>
+          </div>
+        </div>
+
+        <!-- Populated dynamically with Topic, Type, Role, Status -->
+        <div id="sidebar-dimensions"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <a id="btn-open-drive-folder" class="mini-btn" href="https://drive.google.com/drive/folders/1EAt8w211P4skhsE5Sj-troFlKrUEdR-w" target="_blank" rel="noopener noreferrer" title="打开私密 Google Drive 论文 PDF 备份文件夹">
+          ↗ Drive 备份夹
+        </a>
+        <button type="button" id="btn-open-settings" class="mini-btn">⚙ 同步与备份</button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-area">
+      <!-- Top Action Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="btn-mobile-menu" class="btn btn-icon mobile-menu-btn" aria-label="打开标签侧栏">☰</button>
+
+          <div class="search-box">
+            <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="search" id="search-input" class="search-input" placeholder="搜索标题、作者、会议、标签或笔记全文..." aria-label="搜索论文" />
+            <span class="search-kbd" aria-hidden="true">/</span>
+          </div>
+
+          <select id="sort-select" class="sort-select" aria-label="排序方式">
+            <option value="updated_desc">最近更新</option>
+            <option value="year_desc">发表年份 (新→旧)</option>
+            <option value="title_asc">标题字母序</option>
+          </select>
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" id="btn-new-paper" class="btn btn-primary">+ 记录新论文</button>
+        </div>
+      </header>
+
+      <!-- Active Filter Bar -->
+      <div id="active-filters-bar" class="active-filters-bar" hidden>
+        <div id="active-filter-chips" class="active-filter-chips"></div>
+        <button type="button" id="btn-clear-filters" class="mini-btn">清除筛选</button>
+      </div>
+
+      <!-- Master-Detail / Split PDF Reader Workspace -->
+      <div id="workspace-body" class="workspace-body">
+        <!-- Left Column: Paper Cards List -->
+        <section class="paper-list-pane" aria-label="论文列表">
+          <div class="list-meta-bar">
+            <span id="list-count-summary">正在统计...</span>
+            <span>快捷键 <code>N</code> 新增</span>
+          </div>
+          <div id="paper-list" class="paper-list"></div>
+        </section>
+
+        <!-- Right Column: Paper Detail + Optional Split-Screen PDF Reader -->
+        <section class="paper-detail-pane" aria-label="论文详情与阅读笔记">
+          <div id="detail-toolbar" class="detail-toolbar" hidden>
+            <div class="detail-toolbar-left">
+              <button type="button" id="btn-mobile-back" class="btn mobile-menu-btn">← 返回列表</button>
+              <button type="button" id="btn-toggle-split-pdf" class="btn">◫ 分屏阅读 PDF & 笔记</button>
+            </div>
+            <div class="detail-toolbar-right">
+              <button type="button" id="btn-edit-paper" class="btn">✎ 编辑</button>
+              <button type="button" id="btn-export-md" class="btn" title="将当前论文信息与笔记导出为 Markdown 文件">导出 .md</button>
+              <button type="button" id="btn-delete-paper" class="btn btn-danger" title="删除此论文记录">删除</button>
+            </div>
+          </div>
+
+          <div id="detail-content-wrapper" class="detail-content-wrapper">
+            <!-- Embedded Private Google Drive / External PDF Pane -->
+            <div id="pdf-viewer-pane" class="pdf-viewer-pane" hidden>
+              <div class="pdf-viewer-header">
+                <span id="pdf-source-label">PDF 预览</span>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <a id="pdf-open-external" href="#" target="_blank" rel="noopener noreferrer">↗ 新窗口打开原文件</a>
+                  <button type="button" id="btn-close-pdf-pane" class="mini-btn">关闭分屏 ×</button>
+                </div>
+              </div>
+              <iframe id="pdf-iframe" class="pdf-iframe" title="论文 PDF 阅读器" allow="autoplay"></iframe>
+            </div>
+
+            <!-- Formatted Metadata & Markdown/KaTeX Notes -->
+            <div id="detail-scroll-inner" class="reading-scroll">
+              <div class="reading-container">
+                <h1 class="detail-title">正在加载论文书架...</h1>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- ========================================================================
+       Modal 1: Add / Edit Paper & Notes
+       ======================================================================== -->
+  <div id="modal-paper-editor" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="editor-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="editor-modal-title">记录已读论文</h2>
+        <button type="button" id="btn-close-editor" class="mini-btn" aria-label="关闭弹窗">✕ 关闭</button>
+      </div>
+
+      <form id="form-paper-editor" style="display:contents;">
+        <div class="modal-body">
+          <div class="editor-grid">
+            <!-- Left Column: Metadata, Drive PDF Backup, 4D Tags -->
+            <div class="form-section">
+              <div class="arxiv-bar">
+                <input type="text" id="input-arxiv-fetch" class="text-input" placeholder="粘贴 arXiv 链接或编号 (如 2202.05262) 一键自动填入..." />
+                <button type="button" id="btn-fetch-arxiv" class="btn">自动抓取</button>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="input-paper-title">
+                  <span>论文标题 *</span>
+                </label>
+                <input type="text" id="input-paper-title" class="text-input" required placeholder="例如：Locating and Editing Factual Associations in GPT" />
+              </div>
+
+              <div class="field-row">
+                <div class="field-group">
+                  <label class="field-label" for="input-paper-authors">作者 (选填)</label>
+                  <input type="text" id="input-paper-authors" class="text-input" placeholder="Kevin Meng, David Bau..." />
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="input-paper-year">年份</label>
+                  <input type="text" id="input-paper-year" class="text-input" placeholder="2024" />
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field-group">
+                  <label class="field-label" for="input-paper-venue">会议 / 期刊</label>
+                  <input type="text" id="input-paper-venue" class="text-input" placeholder="ACL / ICLR / NeurIPS / arXiv" />
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="input-external-pdf">外部/arXiv PDF</label>
+                  <input type="url" id="input-external-pdf" class="text-input" placeholder="https://arxiv.org/pdf/..." />
+                </div>
+              </div>
+
+              <!-- Google Drive Private PDF Backup (Way 2) -->
+              <div class="drive-backup-box">
+                <div class="drive-box-header">
+                  <span class="field-label">☁ PDF 备份 (Google Drive 私密存储)</span>
+                  <a id="editor-drive-folder-btn" class="mini-btn" href="https://drive.google.com/drive/folders/1EAt8w211P4skhsE5Sj-troFlKrUEdR-w" target="_blank" rel="noopener noreferrer">
+                    ↗ 1. 打开 Drive 备份文件夹
+                  </a>
+                </div>
+
+                <input type="text" id="input-drive-link" class="text-input" placeholder="2. 粘贴 Google Drive 文件链接 (https://drive.google.com/file/d/.../view)" />
+
+                <div class="drive-dropzone">
+                  <input type="text" id="input-drive-filename" class="text-input" style="padding:4px 8px;font-size:12px;" placeholder="备注文件名 (选填，如 ROME_批注版.pdf)" />
+                  <button type="button" id="btn-trigger-drive-upload" class="mini-btn" style="flex-shrink:0;">↑ 选择本地 PDF 上传</button>
+                  <input type="file" id="input-pdf-file-upload" accept="application/pdf" hidden />
+                </div>
+
+                <div id="drive-parse-status" class="field-hint"></div>
+              </div>
+
+              <!-- 4D Tag Selector with Inline New-Tag Adder -->
+              <div class="field-group">
+                <span class="field-label">
+                  <span>四维标签点选</span>
+                  <span class="field-hint">可直接输入新方向回车新增</span>
+                </span>
+                <div id="editor-taxonomy-container" class="editor-taxonomy-box"></div>
+              </div>
+            </div>
+
+            <!-- Right Column: Markdown + KaTeX Note Editor -->
+            <div class="notes-editor-column">
+              <div class="notes-toolbar">
+                <div class="template-chips">
+                  <span class="field-label">阅读笔记</span>
+                  <button type="button" id="btn-tpl-ke" class="mini-btn" title="插入大模型知识编辑专用笔记模板">+ 知识编辑模板</button>
+                  <button type="button" id="btn-tpl-standard" class="mini-btn" title="插入通用科研论文精读模板">+ 通用精读模板</button>
+                </div>
+                <button type="button" id="btn-toggle-note-preview" class="mini-btn">👁 预览公式与排版</button>
+              </div>
+
+              <textarea id="input-paper-notes" class="textarea-input notes-textarea" placeholder="支持 Markdown 语法与 LaTeX 公式（行内 $W_{proj}$ 或独立公式块 $$...$$）..."></textarea>
+              <div id="editor-notes-preview" class="notes-live-preview markdown-body" hidden></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <span class="field-hint">快捷键 <code>Ctrl/Cmd + S</code> 快速保存</span>
+          <div style="display:flex;gap:8px;">
+            <button type="button" id="btn-cancel-editor" class="btn">取消</button>
+            <button type="submit" id="btn-save-paper" class="btn btn-primary">保存论文记录</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       Modal 2: 4D Tag Taxonomy Manager
+       ======================================================================== -->
+  <div id="modal-tag-manager" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="tag-manager-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="tag-manager-title">管理四维标签体系（新增研究方向 / 改名 / 删除）</h2>
+        <button type="button" id="btn-close-tag-manager" class="mini-btn">✕ 完成</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0 0 14px;font-size:13px;color:var(--text-secondary);">
+          你可以在任意维度随时补充新标签（例如后续拓展新研究方向）；重命名标签会自动同步更新所有已标记该标签的论文。
+        </p>
+        <div id="tag-manager-grid" class="tag-manager-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       Modal 3: GitHub Cloud Sync & Google Drive Backup Settings
+       ======================================================================== -->
+  <div id="modal-settings" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-dialog modal-medium">
+      <div class="modal-header">
+        <h2 id="settings-modal-title">云端同步与 Google Drive 备份设置</h2>
+        <button type="button" id="btn-close-settings" class="mini-btn">✕ 关闭</button>
+      </div>
+
+      <form id="form-settings" style="display:contents;">
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:16px;">
+          <div class="callout-box">
+            <strong>如何实现在任意浏览器新增/修改论文并永久保存？</strong>
+            <ol>
+              <li>前往 GitHub <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">创建 Fine-grained Token ↗</a></li>
+              <li><strong>Repository access</strong> 选择 <code>Only select repositories</code> → 勾选 <code>wzm724/papers</code></li>
+              <li><strong>Permissions → Repository permissions</strong> 将 <code>Contents</code> 设为 <code>Read and write</code>，生成后粘贴到下方（仅保存在你当前浏览器的本地存储中，不会上传到任何公开代码）。</li>
+            </ol>
+          </div>
+
+          <div class="field-row" style="grid-template-columns:1fr 1fr 110px;">
+            <div class="field-group">
+              <label class="field-label" for="cfg-gh-owner">GitHub 用户名</label>
+              <input type="text" id="cfg-gh-owner" class="text-input" value="wzm724" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="cfg-gh-repo">仓库名称</label>
+              <input type="text" id="cfg-gh-repo" class="text-input" value="papers" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="cfg-gh-branch">分支</label>
+              <input type="text" id="cfg-gh-branch" class="text-input" value="main" />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="cfg-gh-token">
+              <span>GitHub Personal Access Token (仅存本地浏览器)</span>
+            </label>
+            <input type="password" id="cfg-gh-token" class="text-input" placeholder="github_pat_..." autocomplete="off" />
+          </div>
+
+          <hr style="border:none;border-top:1px solid var(--border-subtle);width:100%;margin:2px 0;" />
+
+          <div class="field-group">
+            <label class="field-label" for="cfg-drive-folder">
+              <span>Google Drive 私密 PDF 备份目录 ID</span>
+              <span class="field-hint">默认已绑定你的 Papers_PDF_Backup 文件夹</span>
+            </label>
+            <input type="text" id="cfg-drive-folder" class="text-input" placeholder="1EAt8w211P4skhsE5Sj-troFlKrUEdR-w" />
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="cfg-google-client-id">
+              <span>Google OAuth Client ID (选填 · 用于网页内一键直传 PDF)</span>
+              <span class="field-hint">不填也可用「打开目录拖入 + 粘贴链接」</span>
+            </label>
+            <input type="text" id="cfg-google-client-id" class="text-input" placeholder="xxxx.apps.googleusercontent.com (选填)" />
+          </div>
+
+          <hr style="border:none;border-top:1px solid var(--border-subtle);width:100%;margin:2px 0;" />
+
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+            <div>
+              <strong style="font-size:13px;">全量本地离线备份</strong>
+              <div class="field-hint">随时导出或恢复全部论文、标签与笔记 JSON</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button type="button" id="btn-export-json" class="btn">↓ 导出 JSON 备份</button>
+              <button type="button" id="btn-import-json" class="btn">↑ 导入恢复 JSON</button>
+              <input type="file" id="input-import-json" accept="application/json,.json" hidden />
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <span class="field-hint">PDF 私密存储在你的 Google Drive，公开网页外人无权访问 PDF</span>
+          <button type="submit" class="btn btn-primary">保存设置并测试同步</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Optional Enhancement Libraries (Deferred; Built-in Fallback Included if Offline) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://accounts.google.com/gsi/client"></script>
+
+  <!-- Application Entry -->
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
