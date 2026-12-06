@@ -10,8 +10,8 @@ import {
   uploadPdfToGoogleDrive,
   listDriveFolderPdfs,
   parseFilenameMetadata
-} from './store.js';
-import { renderMarkdownWithMath, NOTE_TEMPLATES } from './markdown.js';
+} from './store.js?v=2';
+import { renderMarkdownWithMath, NOTE_TEMPLATES } from './markdown.js?v=2';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -49,6 +49,8 @@ const state = {
   },
   selectedPaperId: null,
   splitPdfOpen: false,
+  useRawExternalPdf: false,
+  inlineEditingNotes: false,
   mobileDetailOpen: false,
   editingPaperId: null,
   editorSelectedTags: {
@@ -363,7 +365,7 @@ function renderPaperList(filteredPapers) {
 function getEmbedPdfInfo(paper) {
   if (paper.driveFileId) {
     return {
-      sourceLabel: `Google Drive 私密备份${paper.driveFileName ? ` (${paper.driveFileName})` : ''}`,
+      sourceLabel: `Google Drive 私密备份${paper.driveFileName ? ` · ${paper.driveFileName}` : ''}`,
       embedUrl: `https://drive.google.com/file/d/${paper.driveFileId}/preview`,
       openUrl: `https://drive.google.com/file/d/${paper.driveFileId}/view`,
       downloadUrl: `https://drive.google.com/uc?export=download&id=${paper.driveFileId}`,
@@ -381,9 +383,10 @@ function getEmbedPdfInfo(paper) {
     };
   }
   if (paper.externalPdfUrl) {
+    const gviewUrl = `https://docs.google.com/viewer?url=${encodeURIComponent(paper.externalPdfUrl)}&embedded=true`;
     return {
-      sourceLabel: '外部 / arXiv PDF',
-      embedUrl: paper.externalPdfUrl,
+      sourceLabel: state.useRawExternalPdf ? '外部 PDF (浏览器原生预览)' : '外部 / arXiv PDF (兼容内嵌预览)',
+      embedUrl: state.useRawExternalPdf ? paper.externalPdfUrl : gviewUrl,
       openUrl: paper.externalPdfUrl,
       downloadUrl: paper.externalPdfUrl,
       isDrive: false
@@ -399,11 +402,14 @@ function renderPaperDetail() {
   const contentWrapper = document.getElementById('detail-content-wrapper');
   const workspaceBody = document.getElementById('workspace-body');
   const appShell = document.getElementById('app-shell');
+  const exitBackBtn = document.getElementById('btn-exit-split-back');
+  const switchEngineBtn = document.getElementById('btn-switch-pdf-engine');
 
   const paper = store.library.papers.find((p) => p.id === state.selectedPaperId);
   if (!paper) {
     toolbarEl.hidden = true;
     pdfPane.hidden = true;
+    if (exitBackBtn) exitBackBtn.hidden = true;
     contentWrapper.classList.remove('with-pdf');
     workspaceBody.classList.remove('split-pdf-active');
     appShell.classList.remove('focus-reader');
@@ -419,7 +425,7 @@ function renderPaperDetail() {
   toolbarEl.hidden = false;
   const pdfInfo = getEmbedPdfInfo(paper);
 
-  // Split PDF button state
+  // Split PDF button & Back button state
   const splitBtn = document.getElementById('btn-toggle-split-pdf');
   if (!pdfInfo) {
     state.splitPdfOpen = false;
@@ -427,7 +433,11 @@ function renderPaperDetail() {
     splitBtn.textContent = '暂无可预览 PDF';
   } else {
     splitBtn.disabled = false;
-    splitBtn.textContent = state.splitPdfOpen ? '退出分屏阅读' : '◫ 分屏阅读 PDF & 笔记';
+    splitBtn.textContent = state.splitPdfOpen ? '✕ 关闭分屏' : '◫ 分屏阅读 PDF & 笔记';
+  }
+
+  if (exitBackBtn) {
+    exitBackBtn.hidden = !(state.splitPdfOpen && pdfInfo);
   }
 
   if (state.splitPdfOpen && pdfInfo) {
@@ -438,6 +448,10 @@ function renderPaperDetail() {
 
     document.getElementById('pdf-source-label').textContent = pdfInfo.sourceLabel;
     document.getElementById('pdf-open-external').href = pdfInfo.openUrl;
+    if (switchEngineBtn) {
+      switchEngineBtn.hidden = pdfInfo.isDrive;
+      switchEngineBtn.textContent = state.useRawExternalPdf ? '切换兼容预览' : '切换原生预览';
+    }
     const iframe = document.getElementById('pdf-iframe');
     if (iframe.dataset.currentSrc !== pdfInfo.embedUrl) {
       iframe.src = pdfInfo.embedUrl;
@@ -485,7 +499,7 @@ function renderPaperDetail() {
           <span style="color:var(--text-secondary);font-size:12.5px;">${escapeHtml(paper.driveFileName || `ID: ${parsed.fileId.slice(0, 14)}...`)}</span>
         </div>
         <div class="backup-actions">
-          <button type="button" class="btn" data-action="open-split-pdf">◫ 页内分屏阅读</button>
+          <button type="button" class="btn" data-action="open-split-pdf">${state.splitPdfOpen ? '← 退出分屏' : '◫ 页内分屏阅读'}</button>
           <a class="btn" href="${escapeHtml(parsed.viewUrl)}" target="_blank" rel="noopener noreferrer">↗ 在 Drive 中打开</a>
           ${paper.externalPdfUrl ? `<a class="btn" href="${escapeHtml(paper.externalPdfUrl)}" target="_blank" rel="noopener noreferrer">arXiv 原文</a>` : ''}
         </div>
@@ -501,11 +515,35 @@ function renderPaperDetail() {
         <div class="backup-actions">
           <a class="btn" href="${escapeHtml(store.config.driveFolderUrl)}" target="_blank" rel="noopener noreferrer">1. 打开 Drive 备份目录</a>
           <button type="button" class="btn" data-action="edit-current-paper">2. 粘贴备份链接</button>
-          ${paper.externalPdfUrl ? `<a class="btn" href="${escapeHtml(paper.externalPdfUrl)}" target="_blank" rel="noopener noreferrer">↗ 查看 arXiv PDF</a>` : ''}
+          ${paper.externalPdfUrl ? `<button type="button" class="btn" data-action="open-split-pdf">${state.splitPdfOpen ? '← 退出分屏' : '◫ 分屏预览 arXiv PDF'}</button>` : ''}
         </div>
       </div>
     `;
   }
+
+  const notesAreaHtml = state.inlineEditingNotes
+    ? `
+      <div class="notes-section-header">
+        <h2>正在边看边写笔记 (支持 Markdown 与 $...$ 公式)</h2>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="mini-btn" data-action="cancel-inline-notes">取消</button>
+          <button type="button" class="btn btn-primary" style="padding:4px 12px;font-size:12.5px;" data-action="save-inline-notes">✓ 保存笔记 (Ctrl+S)</button>
+        </div>
+      </div>
+      <textarea id="inline-notes-textarea" class="textarea-input notes-textarea" style="min-height:420px;">${escapeHtml(paper.notes)}</textarea>
+    `
+    : `
+      <div class="notes-section-header">
+        <h2>阅读笔记 (Markdown + LaTeX)</h2>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="mini-btn" data-action="start-inline-notes">✎ 页内直接记笔记</button>
+          <button type="button" class="mini-btn" data-action="edit-current-paper">弹窗编辑全部信息</button>
+        </div>
+      </div>
+      <div class="markdown-body">
+        ${renderMarkdownWithMath(paper.notes)}
+      </div>
+    `;
 
   detailContainer.innerHTML = `
     <div class="reading-container">
@@ -523,13 +561,7 @@ function renderPaperDetail() {
         ${tagsMatrixHtml}
       </div>
 
-      <div class="notes-section-header">
-        <h2>阅读笔记 (Markdown + LaTeX)</h2>
-        <button type="button" class="mini-btn" data-action="edit-current-paper">✎ 编辑笔记</button>
-      </div>
-      <div class="markdown-body">
-        ${renderMarkdownWithMath(paper.notes)}
-      </div>
+      ${notesAreaHtml}
     </div>
   `;
 }
@@ -914,8 +946,29 @@ function bindEvents() {
 
     const splitTrigger = e.target.closest('[data-action="open-split-pdf"]');
     if (splitTrigger) {
-      state.splitPdfOpen = true;
+      state.splitPdfOpen = !state.splitPdfOpen;
       renderPaperDetail();
+      return;
+    }
+
+    const startInline = e.target.closest('[data-action="start-inline-notes"]');
+    if (startInline) {
+      state.inlineEditingNotes = true;
+      renderPaperDetail();
+      document.getElementById('inline-notes-textarea')?.focus();
+      return;
+    }
+
+    const cancelInline = e.target.closest('[data-action="cancel-inline-notes"]');
+    if (cancelInline) {
+      state.inlineEditingNotes = false;
+      renderPaperDetail();
+      return;
+    }
+
+    const saveInline = e.target.closest('[data-action="save-inline-notes"]');
+    if (saveInline) {
+      saveInlineNotes();
       return;
     }
   });
@@ -925,6 +978,7 @@ function bindEvents() {
     const card = e.target.closest('.paper-card');
     if (!card) return;
     state.selectedPaperId = card.dataset.paperId;
+    state.inlineEditingNotes = false;
     state.mobileDetailOpen = true;
     document.getElementById('workspace-body').classList.add('mobile-detail-open');
     renderAll();
@@ -1030,8 +1084,20 @@ function bindEvents() {
   document.getElementById('btn-new-paper').addEventListener('click', () => openPaperModal(null));
 
   // Detail toolbar actions
+  document.getElementById('btn-exit-split-back').addEventListener('click', () => {
+    state.splitPdfOpen = false;
+    renderPaperDetail();
+  });
+
   document.getElementById('btn-toggle-split-pdf').addEventListener('click', () => {
     state.splitPdfOpen = !state.splitPdfOpen;
+    renderPaperDetail();
+  });
+
+  document.getElementById('btn-switch-pdf-engine').addEventListener('click', () => {
+    state.useRawExternalPdf = !state.useRawExternalPdf;
+    const iframe = document.getElementById('pdf-iframe');
+    iframe.dataset.currentSrc = '';
     renderPaperDetail();
   });
 
@@ -1286,15 +1352,31 @@ function bindEvents() {
     }
   });
 
-  // Global Keyboard Shortcuts ('/' search, 'n' new paper, 'Escape' close modal)
+  // Global Keyboard Shortcuts ('/' search, 'n' new paper, 'Escape' close modal or exit split PDF)
   document.addEventListener('keydown', (e) => {
     const tag = document.activeElement?.tagName;
     const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
 
     if (e.key === 'Escape') {
-      document.getElementById('modal-paper-editor').hidden = true;
-      document.getElementById('modal-tag-manager').hidden = true;
-      document.getElementById('modal-settings').hidden = true;
+      const editorModal = document.getElementById('modal-paper-editor');
+      const tmModal = document.getElementById('modal-tag-manager');
+      const cfgModal = document.getElementById('modal-settings');
+      if (!editorModal.hidden || !tmModal.hidden || !cfgModal.hidden) {
+        editorModal.hidden = true;
+        tmModal.hidden = true;
+        cfgModal.hidden = true;
+        return;
+      }
+      if (state.inlineEditingNotes) {
+        state.inlineEditingNotes = false;
+        renderPaperDetail();
+        return;
+      }
+      if (state.splitPdfOpen) {
+        state.splitPdfOpen = false;
+        renderPaperDetail();
+        return;
+      }
       return;
     }
 
@@ -1302,6 +1384,9 @@ function bindEvents() {
       if (!document.getElementById('modal-paper-editor').hidden) {
         e.preventDefault();
         savePaperFromModal();
+      } else if (state.inlineEditingNotes) {
+        e.preventDefault();
+        saveInlineNotes();
       }
       return;
     }
@@ -1316,6 +1401,19 @@ function bindEvents() {
       openPaperModal(null);
     }
   });
+}
+
+function saveInlineNotes() {
+  const paper = store.library.papers.find((p) => p.id === state.selectedPaperId);
+  const textarea = document.getElementById('inline-notes-textarea');
+  if (!paper || !textarea) return;
+  store.upsertPaper({
+    ...paper,
+    notes: textarea.value
+  });
+  state.inlineEditingNotes = false;
+  renderAll();
+  showToast('✓ 笔记已保存并同步');
 }
 
 async function bootstrap() {

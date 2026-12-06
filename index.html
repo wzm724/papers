@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
 
   <!-- Core Design System -->
-  <link rel="stylesheet" href="./styles/index.css" />
+  <link rel="stylesheet" href="./styles/index.css?v=2" />
 
   <!-- Favicon (Inline SVG Scholarly Bookmark) -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23196f7a'/%3E%3Cpath d='M10 7h12a1 1 0 0 1 1 1v17l-7-4-7 4V8a1 1 0 0 1 1-1z' fill='%23fcfbf7'/%3E%3C/svg%3E" />
@@ -136,11 +136,12 @@
         <section class="paper-detail-pane" aria-label="论文详情与阅读笔记">
           <div id="detail-toolbar" class="detail-toolbar" hidden>
             <div class="detail-toolbar-left">
+              <button type="button" id="btn-exit-split-back" class="btn btn-primary" hidden>← 返回书架列表</button>
               <button type="button" id="btn-mobile-back" class="btn mobile-menu-btn">← 返回列表</button>
               <button type="button" id="btn-toggle-split-pdf" class="btn">◫ 分屏阅读 PDF & 笔记</button>
             </div>
             <div class="detail-toolbar-right">
-              <button type="button" id="btn-edit-paper" class="btn">✎ 编辑</button>
+              <button type="button" id="btn-edit-paper" class="btn">✎ 编辑元信息与笔记</button>
               <button type="button" id="btn-export-md" class="btn" title="将当前论文信息与笔记导出为 Markdown 文件">导出 .md</button>
               <button type="button" id="btn-delete-paper" class="btn btn-danger" title="删除此论文记录">删除</button>
             </div>
@@ -150,10 +151,11 @@
             <!-- Embedded Private Google Drive / External PDF Pane -->
             <div id="pdf-viewer-pane" class="pdf-viewer-pane" hidden>
               <div class="pdf-viewer-header">
-                <span id="pdf-source-label">PDF 预览</span>
-                <div style="display:flex;align-items:center;gap:8px;">
-                  <a id="pdf-open-external" href="#" target="_blank" rel="noopener noreferrer">↗ 新窗口打开原文件</a>
-                  <button type="button" id="btn-close-pdf-pane" class="mini-btn">关闭分屏 ×</button>
+                <span id="pdf-source-label" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">PDF 预览</span>
+                <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                  <button type="button" id="btn-switch-pdf-engine" class="mini-btn" hidden title="切换 Google 阅读器兼容预览 / 浏览器原生预览">切换预览内核</button>
+                  <a id="pdf-open-external" class="mini-btn" href="#" target="_blank" rel="noopener noreferrer">↗ 新窗口打开</a>
+                  <button type="button" id="btn-close-pdf-pane" class="mini-btn">← 退出分屏</button>
                 </div>
               </div>
               <iframe id="pdf-iframe" class="pdf-iframe" title="论文 PDF 阅读器" allow="autoplay"></iframe>
@@ -390,6 +392,6 @@
   <script defer src="https://accounts.google.com/gsi/client"></script>
 
   <!-- Application Entry -->
-  <script type="module" src="./js/app.js"></script>
+  <script type="module" src="./js/app.js?v=2"></script>
 </body>
 </html>
